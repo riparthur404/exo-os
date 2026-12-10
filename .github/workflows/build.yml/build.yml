@@ -1,0 +1,100 @@
+name: Build exo OS ARM64 ISO
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+env:
+  BUILDROOT_VERSION: "2025.02.20"
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Install build dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y \
+          build-essential gcc git python3 \
+          wget rsync cpio patch device-tree-compiler \
+          qemu-user-static binfmt-support \
+          libncurses-dev libssl-dev fakeroot \
+          dosfstools mtools genext2fs \
+          u-boot-tools bc bison flex \
+          gettext libtool libtext-template-perl \
+          unzip zip xz-utils
+        
+    - name: Cache Buildroot downloads
+      uses: actions/cache@v4
+      with:
+        path: |
+          build/dl/
+          ~/.ccache
+        key: ${{ runner.os }}-buildroot-${{ env.BUILDROOT_VERSION }}
+        restore-keys: |
+          ${{ runner.os }}-buildroot-
+          
+    - name: Build exo OS
+      run: |
+        chmod +x build.sh
+        ./build.sh
+        
+    - name: List output files
+      run: |
+        echo "=== Build outputs ==="
+        ls -la output/
+        file output/*
+        
+    - name: Upload ISO artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: exo-os-iso
+        path: output/*.iso
+        retention-days: 30
+        
+    - name: Upload disk image artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: exo-os-disk-images
+        path: |
+          output/*.img
+          output/*.ext2
+        retention-days: 30
+        
+    - name: Create release (on tag)
+      if: startsWith(github.ref, 'refs/tags/')
+      uses: softprops/action-gh-release@v2
+      with:
+        files: |
+          output/*.iso
+          output/*.img
+        draft: false
+        prerelease: false
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        
+    - name: Build summary
+      run: |
+        echo "## exo OS Build Summary" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "**Buildroot Version:** ${{ env.BUILDROOT_VERSION }}" >> $GITHUB_STEP_SUMMARY
+        echo "**Architecture:** AArch64 (ARM64)" >> $GITHUB_STEP_SUMMARY
+        echo "**Boot Method:** UEFI with GRUB2" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "### Artifacts" >> $GITHUB_STEP_SUMMARY
+        echo "- ISO image: Download from workflow artifacts" >> $GITHUB_STEP_SUMMARY
+        echo "- Disk images: Download from workflow artifacts" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "### Usage" >> $GITHUB_STEP_SUMMARY
+        echo "1. Download the ISO artifact" >> $GITHUB_STEP_SUMMARY
+        echo "2. Transfer to iPhone/iPad" >> $GITHUB_STEP_SUMMARY
+        echo "3. Import into UTM SE as boot drive" >> $GITHUB_STEP_SUMMARY
+        echo "4. Configure serial console (ttyAMA0, 115200)" >> $GITHUB_STEP_SUMMARY
+        echo "5. Boot the VM" >> $GITHUB_STEP_SUMMARY
