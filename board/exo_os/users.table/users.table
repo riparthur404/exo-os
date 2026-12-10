@@ -1,0 +1,3 @@
+# exo OS user table for Buildroot
+# Format: username:password:uid:gid:description:home:shell:groups:groups
+exo:$1$abc123def456:1000:1000:exo user:/home/exo:/bin/bash:wheel:
