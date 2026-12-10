@@ -1,0 +1,8 @@
+if BR2_EXTERNAL_EXO_PATH
+
+config BR2_PACKAGE_EXO_OS
+	bool "exo-os board support"
+	help
+	  Board configuration for exo OS ARM64 QEMU virt system.
+
+endif
