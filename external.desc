@@ -1,0 +1,8 @@
+#
+# external.desc
+# Buildroot external tree description
+#
+name=EXO
+url=https://github.com/riparthur404/exo-os
+system_supported=yes
+target_supported=yes
